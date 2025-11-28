@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>柴犬的峇里島九日療癒之旅 🐕</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 改用更穩定的 cdnjs 來源引入 React -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js" crossorigin></script>
+
+    <!-- 引入圓潤可愛的字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            background-color: #FFF8E7;
+        }
+        
+        /* 柴犬跳動動畫 */
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite;
+        }
+
+        /* 隱藏捲軸但保留功能 (美觀用) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* 載入中的樣式 */
+        #root:empty::before {
+            content: "🐕 柴犬正在努力載入行程中... 請稍候 (需連接網路)";
+            display: flex;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: #9c4221;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react,env">
+        const { useState, useEffect } = React;
+
+        // --- 圖示組件 (Inline SVGs to remove dependencies) ---
+        const IconBase = ({ d, className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {d}
+            </svg>
+        );
+
+        const Plane = (props) => <IconBase {...props} d={<path d="M2 12h20M2 12l5-5m-5 5l5 5" transform="rotate(180 12 12)"/>} />; // Simplified plane for direction
+        const PlaneIcon = (props) => <IconBase {...props} d={<path d="M2 12h20M2 12l5-5m-5 5l5 5"/>} />; // Arrow
+        const RealPlane = (props) => <IconBase {...props} d={<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>} />; // Actual plane shape
+        const Hotel = (props) => <IconBase {...props} d={<path d="M3 21h18M5 21V7l8-4 8 4v14M8 21V11a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v10"/>} />;
+        const Coffee = (props) => <IconBase {...props} d={<path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>} />;
+        const MapPin = (props) => <IconBase {...props} d={<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>} />;
+        const Camera = (props) => <IconBase {...props} d={<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>} />;
+        const Sun = (props) => <IconBase {...props} d={<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>} />;
+        const Moon = (props) => <IconBase {...props} d={<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>} />;
+        const Utensils = (props) => <IconBase {...props} d={<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>} />;
+        const DollarSign = (props) => <IconBase {...props} d={<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>} />;
+        const Calendar = (props) => <IconBase {...props} d={<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>} />;
+        const ChevronDown = (props) => <IconBase {...props} d={<polyline points="6 9 12 15 18 9"/>} />;
+        const ChevronUp = (props) => <IconBase {...props} d={<polyline points="18 15 12 9 6 15"/>} />;
+        const Music = (props) => <IconBase {...props} d={<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>} />;
+        const Waves = (props) => <IconBase {...props} d={<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>} />;
+
+        // --- Shiba Icon & Decoration ---
+        const ShibaIcon = ({ className = "w-12 h-12" }) => (
+            <svg viewBox="0 0 100 100" className={className} style={{ overflow: 'visible' }}>
+                <g transform="translate(10, 10)">
+                    {/* Ears */}
+                    <path d="M15 25 L10 5 L35 15 Z" fill="#D97706" stroke="#92400E" strokeWidth="3" strokeLinejoin="round" />
+                    <path d="M65 15 L90 5 L85 25 Z" fill="#D97706" stroke="#92400E" strokeWidth="3" strokeLinejoin="round" />
+                    {/* Head */}
+                    <circle cx="50" cy="50" r="40" fill="#F59E0B" stroke="#92400E" strokeWidth="3" />
+                    {/* White cheeks */}
+                    <path d="M25 60 Q50 85 75 60" fill="#FEF3C7" stroke="none" />
+                    <path d="M30 50 Q10 50 15 70 Q30 85 50 85 Q70 85 85 70 Q90 50 70 50" fill="#FEF3C7" opacity="0.6" />
+                    {/* Eyes */}
+                    <circle cx="35" cy="45" r="5" fill="#1F2937" />
+                    <circle cx="65" cy="45" r="5" fill="#1F2937" />
+                    {/* Eyebrows */}
+                    <path d="M30 35 Q35 30 40 35" fill="none" stroke="#FEF3C7" strokeWidth="3" strokeLinecap="round" />
+                    <path d="M60 35 Q65 30 70 35" fill="none" stroke="#FEF3C7" strokeWidth="3" strokeLinecap="round" />
+                    {/* Nose */}
+                    <circle cx="50" cy="60" r="4" fill="#1F2937" />
+                    {/* Mouth */}
+                    <path d="M45 68 Q50 72 55 68" fill="none" stroke="#1F2937" strokeWidth="2" strokeLinecap="round" />
+                </g>
+            </svg>
+        );
+
+        const PawPrint = ({ className = "w-6 h-6", color = "text-orange-200" }) => (
+            <svg viewBox="0 0 100 100" className={`${className} ${color} fill-current transform rotate-12 opacity-50`}>
+                <circle cx="20" cy="40" r="12" />
+                <circle cx="50" cy="25" r="12" />
+                <circle cx="80" cy="40" r="12" />
+                <circle cx="50" cy="70" r="22" />
+            </svg>
+        );
+
+        const HandwritingCard = ({ children, className = "", title, icon: Icon, color = "bg-white" }) => (
+            <div className={`relative ${color} p-6 rounded-[2rem] border-4 border-orange-900/10 shadow-[4px_4px_0px_0px_rgba(124,45,18,0.1)] transition-transform hover:-translate-y-1 ${className}`}>
+                {title && (
+                    <div className="flex items-center gap-3 mb-4 border-b-2 border-dashed border-orange-200 pb-2">
+                        {Icon && <Icon className="w-6 h-6 text-orange-600" />}
+                        <h3 className="text-xl font-bold text-orange-900 tracking-wider">{title}</h3>
+                    </div>
+                )}
+                {children}
+                <div className="absolute -top-2 -right-2 transform rotate-12">
+                    <PawPrint className="w-8 h-8 text-orange-300" />
+                </div>
+            </div>
+        );
+
+        // --- Data ---
+        const schedule = [
+            {
+                day: 1,
+                date: "4/25 (六)",
+                title: "抵達放鬆，吃一頓好料",
+                highlights: ["桃園飛往峇厘島", "入住水明漾", "西班牙料理 Alma Tapas Bar"],
+                stay: "水明漾萬怡度假飯店",
+                details: [
+                { time: "09:10", icon: RealPlane, text: "搭乘華航 CI771 出發" },
+                { time: "14:40", icon: MapPin, text: "抵達峇里島機場" },
+                { time: "16:30", icon: Hotel, text: "Check-in 飯店休息" },
+                { time: "19:00", icon: Utensils, text: "晚餐：Alma Tapas Bar (必吃西班牙菜)" },
+                ],
+                note: "第一天舟車勞頓，吃頓好的犒賞自己！"
+            },
+            {
+                day: 2,
+                date: "4/26 (日)",
+                title: "逛街＋文青咖啡＋夕陽俱樂部",
+                highlights: ["水明漾逛街", "按摩", "Potato Head Beach Club"],
+                stay: "水明漾萬怡度假飯店",
+                details: [
+                { time: "Morning", icon: Coffee, text: "Titik Temu Coffee 文青咖啡店" },
+                { time: "Afternoon", icon: Sun, text: "水明漾逛街 & Lluvia Spa 熱石按摩" },
+                { time: "17:00", icon: Waves, text: "Potato Head Beach Club 看夕陽 + 晚餐" },
+                ],
+                note: "邊看夕陽邊吃飯，吹海風放空超級療癒～"
+            },
+            {
+                day: 3,
+                date: "4/27 (一)",
+                title: "懸崖美景日：峽谷＋泳池＋火舞",
+                highlights: ["Tanah Barak 峽谷", "One Eighty 懸崖泳池", "烏魯瓦圖火舞"],
+                stay: "水明漾萬怡度假飯店",
+                details: [
+                { time: "Morning", icon: Camera, text: "Tanah Barak 石灰岩峽谷步道" },
+                { time: "Lunch", icon: Utensils, text: "One Eighty Day Club 懸崖海景午餐" },
+                { time: "Afternoon", icon: MapPin, text: "神鷹廣場 (GWK)" },
+                { time: "Sunset", icon: Moon, text: "烏魯瓦圖廟看夕陽 ＋ Kecak 火舞" },
+                { time: "Dinner", icon: Utensils, text: "水明漾人氣韓式烤肉" },
+                ],
+                note: "這天照片會拍很多，手機記憶體準備好！"
+            },
+            {
+                day: 4,
+                date: "4/28 (二)",
+                title: "山區療癒轉場：梯田＋烏布",
+                highlights: ["德哥拉朗梯田", "烏布皇宮", "入住烏布"],
+                stay: "Adiwana Suweta (烏布)",
+                details: [
+                { time: "Morning", icon: MapPin, text: "移動前往烏布，德哥拉朗梯田 (Alas Harum)" },
+                { time: "Lunch", icon: Utensils, text: "Pison Café 享用美食" },
+                { time: "Afternoon", icon: Hotel, text: "入住 Adiwana Suweta，享受靜謐氛圍" },
+                { time: "Dinner", icon: Utensils, text: "Kebun Bistro 普羅旺斯小酒館" },
+                ],
+                note: "轉換心情，進入綠意盎然的烏布模式。"
+            },
+            {
+                day: 5,
+                date: "4/29 (三)",
+                title: "叢林冒險＋森林 SPA",
+                highlights: ["ATV 越野車", "聖猴森林", "飯店 SPA"],
+                stay: "Adiwana Suweta (烏布)",
+                details: [
+                { time: "Morning", icon: Sun, text: "ATV 越野體驗 (刺激好玩！)" },
+                { time: "Afternoon", icon: Camera, text: "聖猴森林 (小心猴子！)" },
+                { time: "Relax", icon: Music, text: "飯店 Tejas SPA 放鬆身心" },
+                { time: "Dinner", icon: Utensils, text: "Kagemusha 日式料理" },
+                ],
+                note: "刺激過後做個 SPA，人生一大享受。"
+            },
+            {
+                day: 6,
+                date: "4/30 (四)",
+                title: "特色瀑布巡禮＋景觀午餐",
+                highlights: ["三座秘境瀑布", "OMMA Club", "移動到努沙杜瓦"],
+                stay: "努沙杜瓦萬麗度假村",
+                details: [
+                { time: "Morning", icon: Waves, text: "瀑布巡禮：Tibumana, Kanto Lampo, Goa Rang Reng" },
+                { time: "Lunch", icon: Utensils, text: "OMMA Club (看著瀑布用餐)" },
+                { time: "Afternoon", icon: Hotel, text: "移動至努沙杜瓦萬麗度假村 Check-in" },
+                ],
+                note: "吸收滿滿的芬多精與負離子。"
+            },
+            {
+                day: 7,
+                date: "5/1 (五)",
+                title: "五星飯店耍廢日",
+                highlights: ["飯店設施", "Bali Collection", "Nusa By/Suka"],
+                stay: "努沙杜瓦萬麗度假村",
+                details: [
+                { time: "All Day", icon: Sun, text: "享受飯店泳池、設施，徹底耍廢" },
+                { time: "Afternoon", icon: MapPin, text: "Bali Collection 逛街" },
+                { time: "Dinner", icon: Utensils, text: "Nusa By/Suka (必吃美味料理)" },
+                ],
+                note: "出來度假就是要有一整天什麼都不做！"
+            },
+            {
+                day: 8,
+                date: "5/2 (六)",
+                title: "跳島一日遊：藍夢島＆金銀島",
+                highlights: ["出海玩水", "惡魔的眼淚", "夢幻沙灘"],
+                stay: "努沙杜瓦萬麗度假村",
+                details: [
+                { time: "Day", icon: Waves, text: "搭船出海：藍夢島 ＋ 金銀島浮潛、觀光" },
+                { time: "Dinner", icon: Utensils, text: "在地美食：烤豬飯或髒鴨飯" },
+                ],
+                note: "海水超藍，拍照超美，小島比較不擁擠。"
+            },
+            {
+                day: 9,
+                date: "5/3 (日)",
+                title: "收心回家",
+                highlights: ["飯店早餐", "前往機場", "甜蜜的家"],
+                stay: "溫暖的家",
+                details: [
+                { time: "Morning", icon: Coffee, text: "悠閒享用飯店早餐" },
+                { time: "12:40", icon: RealPlane, text: "抵達機場準備登機" },
+                { time: "15:40", icon: RealPlane, text: "搭乘華航 CI772 回家" },
+                ],
+                note: "帶著滿滿的回憶與充飽的電，回家囉！"
+            },
+        ];
+
+        // --- Main App ---
+        function BaliShibaTrip() {
+            const [activeDay, setActiveDay] = useState(null);
+
+            const toggleDay = (index) => {
+                setActiveDay(activeDay === index ? null : index);
+            };
+
+            return (
+                <div className="min-h-screen pb-20 text-slate-800">
+                
+                {/* Decorative Background Elements */}
+                <div className="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden opacity-10 z-0">
+                    <PawPrint className="absolute top-20 left-10 w-24 h-24" />
+                    <PawPrint className="absolute top-1/3 right-10 w-16 h-16 rotate-45" />
+                    <PawPrint className="absolute bottom-20 left-1/4 w-20 h-20 -rotate-12" />
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-orange-300 rounded-full blur-3xl opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-96 h-96 bg-yellow-300 rounded-full blur-3xl opacity-20 transform -translate-x-1/3 translate-y-1/3"></div>
+                </div>
+
+                {/* Hero Section */}
+                <div className="relative z-10 pt-16 pb-12 px-4 text-center">
+                    <div className="flex justify-center mb-6 animate-bounce-slow">
+                    <ShibaIcon className="w-32 h-32 drop-shadow-xl" />
+                    </div>
+                    <h1 className="text-4xl md:text-5xl font-black text-orange-900 mb-4 tracking-tight drop-shadow-sm">
+                    柴犬的<span className="text-orange-600 inline-block transform -rotate-2 mx-2 border-b-4 border-orange-300">峇里島</span>九日療癒之旅
+                    </h1>
+                    <p className="text-orange-800 text-lg md:text-xl font-medium max-w-2xl mx-auto leading-relaxed">
+                    「捨棄趕景點，專心享受自然與美食。不是在看風景，就是在吃好料的路上！」
+                    <span className="block mt-2 text-sm text-orange-600/80">汪！跟著柴柴一起出發吧～ 🐾</span>
+                    </p>
+                </div>
+
+                {/* Flight Info Card */}
+                <div className="relative z-10 max-w-4xl mx-auto px-4 mb-12">
+                    <HandwritingCard title="飛行資訊" icon={RealPlane} className="bg-white/80 backdrop-blur-sm">
+                    <div className="grid md:grid-cols-2 gap-8">
+                        <div className="flex flex-col items-center bg-orange-50 p-4 rounded-xl border-2 border-orange-100">
+                        <span className="text-xs font-bold text-orange-500 bg-orange-100 px-2 py-1 rounded-full mb-2">去程 4/25</span>
+                        <div className="flex items-center gap-4 w-full justify-between px-2">
+                            <div className="text-center">
+                            <div className="text-2xl font-bold text-slate-700">09:10</div>
+                            <div className="text-sm text-slate-500">TPE</div>
+                            </div>
+                            <div className="flex-1 flex flex-col items-center">
+                            <span className="text-xs text-orange-400 font-bold tracking-widest">CI771</span>
+                            <div className="w-full h-0.5 bg-orange-300 relative">
+                                <RealPlane className="w-4 h-4 text-orange-500 absolute top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2 rotate-90" />
+                            </div>
+                            <span className="text-xs text-slate-400 mt-1">5h 30m</span>
+                            </div>
+                            <div className="text-center">
+                            <div className="text-2xl font-bold text-slate-700">14:40</div>
+                            <div className="text-sm text-slate-500">DPS</div>
+                            </div>
+                        </div>
+                        </div>
+
+                        <div className="flex flex-col items-center bg-orange-50 p-4 rounded-xl border-2 border-orange-100">
+                        <span className="text-xs font-bold text-orange-500 bg-orange-100 px-2 py-1 rounded-full mb-2">回程 5/3</span>
+                        <div className="flex items-center gap-4 w-full justify-between px-2">
+                            <div className="text-center">
+                            <div className="text-2xl font-bold text-slate-700">15:40</div>
+                            <div className="text-sm text-slate-500">DPS</div>
+                            </div>
+                            <div className="flex-1 flex flex-col items-center">
+                            <span className="text-xs text-orange-400 font-bold tracking-widest">CI772</span>
+                            <div className="w-full h-0.5 bg-orange-300 relative">
+                                <RealPlane className="w-4 h-4 text-orange-500 absolute top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2 rotate-90" />
+                            </div>
+                            <span className="text-xs text-slate-400 mt-1">5h 25m</span>
+                            </div>
+                            <div className="text-center">
+                            <div className="text-2xl font-bold text-slate-700">21:05</div>
+                            <div className="text-sm text-slate-500">TPE</div>
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                    </HandwritingCard>
+                </div>
+
+                {/* Itinerary Timeline */}
+                <div className="relative z-10 max-w-3xl mx-auto px-4 space-y-6">
+                    <div className="flex items-center justify-center gap-2 mb-8">
+                    <MapPin className="text-orange-600 w-8 h-8" />
+                    <h2 className="text-2xl font-bold text-orange-900 border-b-4 border-yellow-300 inline-block px-2">每日行程細節</h2>
+                    </div>
+
+                    {schedule.map((day, index) => (
+                    <div key={index} className="group">
+                        {/* Date Header */}
+                        <div className="flex items-center gap-4 mb-2 pl-2">
+                        <div className="bg-orange-500 text-white font-bold px-3 py-1 rounded-lg transform -rotate-2 shadow-md">
+                            Day {day.day}
+                        </div>
+                        <span className="text-orange-800 font-medium tracking-wide">{day.date}</span>
+                        </div>
+
+                        {/* Main Card */}
+                        <div 
+                        className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden cursor-pointer transition-all hover:shadow-md hover:border-orange-300"
+                        onClick={() => toggleDay(index)}
+                        >
+                        <div className="p-5 flex items-start justify-between">
+                            <div className="flex-1">
+                            <h3 className="text-xl font-bold text-slate-800 mb-2 group-hover:text-orange-600 transition-colors">
+                                {day.title}
+                            </h3>
+                            <div className="flex flex-wrap gap-2 mb-3">
+                                {day.highlights.map((tag, i) => (
+                                <span key={i} className="text-xs bg-orange-50 text-orange-600 px-2 py-1 rounded-md border border-orange-100">
+                                    #{tag}
+                                </span>
+                                ))}
+                            </div>
+                            <div className="flex items-center gap-2 text-sm text-slate-500">
+                                <Hotel className="w-4 h-4" />
+                                <span>住宿：{day.stay}</span>
+                            </div>
+                            </div>
+                            <div className="ml-4 flex flex-col items-center justify-center pt-2">
+                            {activeDay === index ? (
+                                <ChevronUp className="w-6 h-6 text-orange-400" />
+                            ) : (
+                                <ChevronDown className="w-6 h-6 text-orange-400" />
+                            )}
+                            </div>
+                        </div>
+
+                        {/* Expanded Details */}
+                        {activeDay === index && (
+                            <div className="bg-orange-50/50 p-5 border-t-2 border-dashed border-orange-100">
+                            <div className="space-y-4 relative">
+                                {/* Timeline Line */}
+                                <div className="absolute left-[19px] top-2 bottom-2 w-0.5 bg-orange-200"></div>
+
+                                {day.details.map((detail, idx) => (
+                                <div key={idx} className="flex items-start gap-4 relative z-10">
+                                    <div className="w-10 h-10 rounded-full bg-white border-2 border-orange-200 flex items-center justify-center shrink-0 shadow-sm">
+                                    <detail.icon className="w-5 h-5 text-orange-500" />
+                                    </div>
+                                    <div className="flex-1 pt-1">
+                                    <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
+                                        <span className="font-bold text-orange-800 text-sm bg-orange-100 px-2 rounded-md inline-block w-fit">
+                                        {detail.time}
+                                        </span>
+                                        <span className="text-slate-700 font-medium">{detail.text}</span>
+                                    </div>
+                                    </div>
+                                </div>
+                                ))}
+                            </div>
+                            
+                            {/* Shiba Note */}
+                            <div className="mt-6 flex items-center gap-3 bg-yellow-100 p-3 rounded-xl border border-yellow-200 mx-2">
+                                <ShibaIcon className="w-10 h-10 shrink-0" />
+                                <p className="text-sm text-orange-800 font-medium italic">
+                                柴柴說：「{day.note}」
+                                </p>
+                            </div>
+                            </div>
+                        )}
+                        </div>
+                    </div>
+                    ))}
+                </div>
+
+                {/* Cost Info Section */}
+                <div className="relative z-10 max-w-4xl mx-auto px-4 mt-12">
+                    <HandwritingCard title="預估費用 (每人)" icon={DollarSign} className="bg-white/90">
+                    <div className="flex flex-col md:flex-row items-center justify-around gap-6 text-center">
+                        <div>
+                        <div className="text-sm text-slate-500 mb-1">團費總計 (含機酒交通)</div>
+                        <div className="text-3xl font-black text-orange-600">NT$ 40,359</div>
+                        </div>
+                        <div className="w-full h-px bg-orange-200 md:w-px md:h-16"></div>
+                        <div className="space-y-2 text-left text-sm text-slate-600">
+                        <div className="flex items-center gap-2">
+                            <RealPlane className="w-4 h-4 text-orange-400" /> 機票約 18k
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Hotel className="w-4 h-4 text-orange-400" /> 住宿八晚約 17k
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Calendar className="w-4 h-4 text-orange-400" /> 體驗/交通/雜支約 5k
+                        </div>
+                        </div>
+                    </div>
+                    <div className="mt-6 text-center text-xs text-orange-400">
+                        * 餐費需另外準備喔！建議多帶點胃容量去裝美食 🍔
+                    </div>
+                    </HandwritingCard>
+                </div>
+
+                {/* Footer */}
+                <footer className="relative z-10 mt-16 text-center text-orange-800/60 pb-8">
+                    <div className="flex justify-center mb-4">
+                        <PawPrint className="w-8 h-8 mx-2" />
+                        <PawPrint className="w-8 h-8 mx-2" />
+                        <PawPrint className="w-8 h-8 mx-2" />
+                    </div>
+                    <p className="font-medium">Have a wonderful Shiba Trip!</p>
+                    <p className="text-sm mt-1">Design with ❤️ for Bali</p>
+                </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<BaliShibaTrip />);
+    </script>
+</body>
+</html>
